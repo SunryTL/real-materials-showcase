@@ -1,3 +1,4 @@
+import { applyMaterialTaxonomy, taxonomyRoot, type TaxonomyIndex } from './material-classification';
 import type { ExplorerRecord } from './explorer-data';
 export type Conditions = Record<'sample_thickness_mm' | 'sintering_temperature_c' | 'sintering_time_h' | 'annealing_temperature_c' | 'annealing_time_h', number | null>;
 export type ModelRecord = ExplorerRecord & { conditions: Conditions; excitation_observed_ev: number | null };
@@ -20,5 +21,8 @@ export async function fetchModelData(signal: AbortSignal): Promise<ModelData> {
     keys.add(key);
   }
   if (body.metrics.some(m => body.seeds.some(seed => body.predictions.filter(p => p.route === m.route && p.seed === seed).length !== body.records.length))) throw new Error('模型验证覆盖不完整');
+  const taxonomyResponse=await fetch(`${taxonomyRoot}material-taxonomy-v1.json`,{signal});
+  if (!taxonomyResponse.ok) throw new Error('材料分类映射读取失败');
+  body.records=applyMaterialTaxonomy(body.records,await taxonomyResponse.json() as TaxonomyIndex);
   return body;
 }

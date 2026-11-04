@@ -1,4 +1,5 @@
-export type ExplorerRecord = {
+import type { MaterialClassification } from './material-classification';
+export type ExplorerRecord = MaterialClassification & {
   sample_id: string; doi: string; family: string; formula: string; material_form: string;
   emission_nm: number | null; available_fields: number; total_fields: number;
   coverage_fraction: number; status: string;
@@ -10,8 +11,9 @@ export type ExplorerScope = { version: string; family: string; material_form: st
 export type ExplorerData = {
   source_hash?: string; candidate_jobs?: { job_id: number; samples: number; matched_samples?: number }[];
   status_counts?: { formal: number; candidate: number };
+  source_data_version?: string; classification_version?: string;
   version: string; scope: Omit<ExplorerScope, 'version'>;
-  options: { families: string[]; material_forms: string[]; versions: string[] };
+  options: { families: string[]; material_forms: string[]; versions: string[]; version_labels?: Record<string,string> };
   summary: { samples: number; doi: number; families: number; projected: number };
   points: ExplorerPoint[]; records: ExplorerRecord[]; family_colors: Record<string, string>;
   axes: { key: string; min: number; max: number; explained_variance_ratio: number; top_loadings: { feature: string; weight: number }[] }[];
@@ -49,11 +51,13 @@ async function publicManifest() {
 export async function fetchExplorer(scope: ExplorerScope, signal: AbortSignal, publicMode = false): Promise<ExplorerData> {
   let response: Response;
   let versions: string[] | undefined;
+  let labels: Record<string,string> | undefined;
   if (publicMode) {
     const { manifest, root } = await publicManifest();
     const version = scope.version === 'latest' ? manifest.database_version : scope.version;
     const catalogResponse = await fetch(`${import.meta.env.BASE_URL}workbench/public-data/versions.json`, { signal });
     const catalog = catalogResponse.ok ? await catalogResponse.json() : { versions: [{ version: manifest.database_version }] };
+    labels = Object.fromEntries(catalog.versions.map((item: {version:string;label?:string}) => [item.version,item.label||item.version]));
     versions = catalog.versions.map((item: { version: string }) => item.version);
     if (!versions?.includes(version) || scope.status !== 'formal') throw new Error('请选择已发布的公开数据版本。');
     const selectedRoot = version === manifest.database_version ? root : `${import.meta.env.BASE_URL}workbench/public-data/releases/${version}/`;
@@ -68,7 +72,7 @@ export async function fetchExplorer(scope: ExplorerScope, signal: AbortSignal, p
   const body = await response.json();
   if (!response.ok) throw new Error(body.detail || `数据载入失败 (${response.status})`);
   if (!body.charts || !Array.isArray(body.records)) throw new Error('科研数据响应不完整，请重试或检查后端服务。');
-  if (versions) body.options.versions = versions;
+  if (versions) { body.options.versions = versions; body.options.version_labels = labels; }
   return body;
 }
 
@@ -79,7 +83,7 @@ export function downloadBlob(blob: Blob, filename: string) {
 }
 
 export function exportRecords(data: ExplorerData) {
-  const keys: (keyof ExplorerRecord)[] = ['sample_id', 'doi', 'family', 'formula', 'material_form', 'emission_nm', 'status', 'available_fields', 'total_fields', 'coverage_fraction'];
+  const keys: (keyof ExplorerRecord)[] = ['sample_id', 'doi', 'family', 'formula', 'material_form', 'emission_nm', 'status', 'available_fields', 'total_fields', 'coverage_fraction','material_system','canonical_host','host_formula','source_family','series_label','phase_status','material_tags','classification_version'];
   const escape = (value: unknown) => { let text = value == null ? '' : String(value); if (/^[=+@\t\r]/.test(text)) text = `'${text}`; return `"${text.replaceAll('"', '""')}"`; };
   const rows = data.records.map(record => keys.map(key => escape(record[key])).join(','));
   downloadBlob(new Blob(['\uFEFF', keys.join(','), '\r\n', rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }), `REAL-${data.version}-${data.scope.status}-${data.scope.family || 'all'}-samples.csv`);
@@ -107,7 +111,7 @@ export function exportChartStatistics(data: ExplorerData, kind: keyof ExplorerDa
   } else if (kind === 'evidence') {
     data.charts.evidence.families.forEach(r => rows.push({ type: 'family', ...r })); data.charts.evidence.papers.forEach(r => rows.push({ type: 'paper', ...r }));
   } else data.charts.readiness.forEach(r => rows.push({ type: 'readiness', ...r }));
-  const metadata = { version: data.version, source_hash: data.source_hash || 'not-provided', style_version: SCIENTIFIC_STYLE_VERSION, scope_status: data.scope.status, scope_family: data.scope.family, scope_material_form: data.scope.material_form };
+  const metadata = { version: data.version, source_hash: data.source_hash || 'not-provided', source_data_version: data.source_data_version||data.version, classification_version:data.classification_version||'original', style_version: SCIENTIFIC_STYLE_VERSION, scope_status: data.scope.status, scope_family: data.scope.family, scope_material_form: data.scope.material_form };
   const all = (rows.length ? rows : [{ type: 'empty' }]).map(row => ({ ...metadata, ...row }) as Row);
   const columns = Array.from(new Set(all.flatMap(row => Object.keys(row))));
   const escape = (value: unknown) => { let text = value == null ? '' : String(value); if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = `'${text}`; return `"${text.replaceAll('"', '""')}"`; };

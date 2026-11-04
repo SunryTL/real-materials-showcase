@@ -134,3 +134,7 @@
 @media(max-width:750px) { .model-prediction-scores { gap:12px; } .model-prediction-scores strong { font-size:23px; } .model-energy-header { flex-wrap:wrap; } .model-energy-legend { gap:10px 18px; } .model-energy-legend small { margin-left:0; flex-basis:100%; } .model-energy-section .model-contributions { min-width:640px; } .model-energy-figure figcaption { font-size:12px; } }
 .energy-mobile-hint { display:none; }
 @media(max-width:750px) { .energy-mobile-hint { display:block; margin-top:6px; color:#216a75; } }
+.model-classification { margin-top:18px; font-size:13px; }
+.model-classification summary { color:#216a75; cursor:pointer; }
+.model-classification dl>div { display:block; padding-block:10px; }
+.model-classification dd { text-align:left; margin-top:5px; overflow-wrap:anywhere; line-height:1.75; }

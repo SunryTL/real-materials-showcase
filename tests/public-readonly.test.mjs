@@ -27,7 +27,7 @@ test('GitHub Pages mode is read-only, backend-free and renders the audited explo
   await page.getByRole('heading', { name: '数据库状态' }).waitFor();
   await page.getByRole('img', { name: '发射波长分布' }).waitFor();
   await page.getByLabel('材料家族', { exact: true }).selectOption('YAG');
-  await page.getByText(/77 个样品 · 13 个 DOI · 1 个家族/).waitFor();
+  await page.getByText(/106 个样品 · 22 个 DOI · 1 个家族/).waitFor();
   assert.equal(apiRequests.length, 0);
   assert.equal(await page.locator('input[type=file]').count(), 0);
   await page.getByRole('button', { name: '数据录入' }).click();

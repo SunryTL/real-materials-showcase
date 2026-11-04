@@ -44,7 +44,7 @@ test('model browser supports family/formula filtering, mobile navigation and ret
  await p.goto(origin+'#models');await p.getByRole('button',{name:'重新加载模型结果'}).waitFor();fail=false;await p.getByRole('button',{name:'重新加载模型结果'}).click();await p.getByLabel('具体样品',{exact:true}).waitFor();
  await p.getByLabel('材料家族',{exact:true}).selectOption('YAG');
  const options=await p.getByLabel('具体样品',{exact:true}).locator('option').evaluateAll(o=>o.map(x=>x.value));
- const d=artifact();assert.ok(options.every(id=>d.records.find(r=>r.sample_id===id).family==='YAG'));
+ const taxonomy=JSON.parse(readFileSync(new URL('../public/workbench/public-data/taxonomy/material-taxonomy-v1.json',import.meta.url),'utf8'));assert.ok(options.every(id=>taxonomy.by_sample_id[id].family==='YAG'));
  assert.equal(await p.locator('.model-parity circle[role="button"]').count(),options.length);
  const formula=await p.getByLabel('材料配方',{exact:true}).locator('option').nth(1).getAttribute('value');await p.getByLabel('材料配方',{exact:true}).selectOption(formula);
  assert.equal(new Set(await p.getByLabel('具体样品',{exact:true}).locator('option').evaluateAll(o=>o.map(x=>x.textContent))).size,await p.getByLabel('具体样品',{exact:true}).locator('option').count());

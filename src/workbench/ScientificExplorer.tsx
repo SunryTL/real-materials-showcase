@@ -3,6 +3,7 @@ import { Download, RefreshCw, X } from 'lucide-react';
 import { ScientificCanvas } from './ScientificCanvas';
 import { exportRecords, fetchExplorer, type ExplorerData, type ExplorerScope } from './explorer-data';
 import './scientific-explorer.css';
+import { ClassificationDetails, MaterialFamilyOptions } from './material-taxonomy';
 const ScientificPointCloud = lazy(() => import('./ScientificPointCloud').then(module => ({ default: module.ScientificPointCloud })));
 
 type View = 'content' | 'quality' | 'evidence';
@@ -33,14 +34,15 @@ export function ScientificExplorer({ owner = false, publicMode = false }: { owne
   return <section className="science-explorer" aria-busy={loading} aria-label="交互科研数据探索">
     <header className="science-intro"><div><h2>从样品到证据</h2><p>探索真实分布，检查数据缺口，辨认模型能够得到的支持。</p></div><button className="science-action" onClick={retry} disabled={loading}><RefreshCw size={15} />重新读取数据</button></header>
     <div className="science-filters">
-      <label>材料家族<select aria-label="材料家族" value={scope.family} onChange={e => changeScope('family', e.target.value)}><option value="">全部家族</option>{options.families.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+      <label>材料家族<select aria-label="材料家族" value={scope.family} onChange={e => changeScope('family', e.target.value)}><option value="">全部家族</option><MaterialFamilyOptions families={options.families}/></select></label>
       <label>材料形态<select value={scope.material_form} onChange={e => changeScope('material_form', e.target.value)}><option value="">全部形态</option>{options.material_forms.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
       {!publicMode && <label>数据范围<select value={scope.status} onChange={e => changeScope('status', e.target.value)}>{Object.entries(statusNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>}
-      <label className="science-version-select">数据库版本<select value={scope.version} onChange={e => changeScope('version', e.target.value)}><option value="latest">{publicMode ? '完整文献库' : '最新版本'}</option>{options.versions.filter(v => v !== 'latest').map(v => <option key={v} value={v}>{v === 'pl92_20261026_v1' ? '模型核验子集 · PL92 / 配对30 · 2026-10-26' : v}</option>)}</select></label>
+      <label className="science-version-select">数据库版本<select value={scope.version} onChange={e => changeScope('version', e.target.value)}><option value="latest">{publicMode ? '完整文献库' : '最新版本'}</option>{options.versions.filter(v => v !== 'latest' && !(publicMode && v.startsWith('v1.3_20260725'))).map(v => <option key={v} value={v}>{options.version_labels?.[v]||v}</option>)}</select></label>
       <button className="science-action" disabled={!data || loading} onClick={() => data && exportRecords(data)}><Download size={15} />导出当前样品 CSV</button>
     </div>
-    <div className="science-scope" role="status">{loading ? '正在读取当前筛选范围…' : data ? <><strong>{statusNames[data.scope.status] || data.scope.status}</strong><span>{data.summary.samples} 个样品 · {data.summary.doi} 个 DOI · {data.summary.families} 个家族</span><span className="science-version">{data.version}</span></> : '数据未载入'}</div>
-    {data?.version === 'pl92_20261026_v1' && <p className="science-note">模型核验子集：92条发射观测、30组配对光谱。完整文献库单独保留；此处结构覆盖包含按来源标注的结构证据，PCA为组成与半径描述符的投影。</p>}
+    <div className="science-scope" role="status">{loading ? '正在读取当前筛选范围…' : data ? <><strong>{statusNames[data.scope.status] || data.scope.status}</strong><span>{data.summary.samples} 个样品 · {data.summary.doi} 个 DOI · {data.summary.families} 个家族</span><span className="science-version">{data.source_data_version||data.version}{data.classification_version&&<> · 统一分类 v1</>}</span></> : '数据未载入'}</div>
+    {data?.version.startsWith('pl92_20261026_v1') && <p className="science-note">模型核验子集：92条发射观测、30组配对光谱。完整文献库单独保留；此处结构覆盖包含按来源标注的结构证据，PCA为组成与半径描述符的投影。</p>}
+    {data?.classification_version && <p className="science-taxonomy-note">按基质组成归类，端元独立列示；连续系列与相组成见样品详情。<a href={`${import.meta.env.BASE_URL}workbench/public-data/taxonomy/material-taxonomy-v1_audit.csv`} target="_blank" rel="noreferrer">查看分类审计清单</a></p>}
     {scope.status !== 'formal' && <p className="science-candidate-note">{scope.status === 'all' ? <>混合预览统计，不是正式统计。图中合并展示正式与候选记录，不能作为正式数据库结论。{data?.status_counts && <> 当前正式 {data.status_counts.formal} 条、候选 {data.status_counts.candidate} 条。</>}</> : '候选预览不是正式入库。只有负责人核验后才能发布新快照。'}</p>}
     {owner && scope.status !== 'formal' && data && <section className="science-publish">
       <h3>将已审核候选整包发布为新快照</h3>
@@ -65,6 +67,7 @@ export function ScientificExplorer({ owner = false, publicMode = false }: { owne
           <Suspense fallback={<p className="science-state">正在载入三维绘图模块…</p>}><ScientificPointCloud data={data} selected={selected} onSelect={onSelect} /></Suspense>
           <div className="science-legend">{Object.entries(data.family_colors).map(([family, color]) => <span key={family}><i style={{ backgroundColor: color }} />{family}</span>)}</div>
           <ScientificCanvas kind="relationship" title="字段关系与边缘分布" description={`${data.charts.relationship.x_label} × ${data.charts.relationship.y_label} · ${data.charts.relationship.points.length} 对有效观测；半透明小点保持真实坐标`} data={data} selected={selected} onSelect={onSelect} />
+          {data.charts.relationship.groups.length > 8 && <div className="science-legend">{data.charts.relationship.groups.map(g=><span key={g.family}><i style={{backgroundColor:g.color}}/>{g.family}</span>)}</div>}
         </>}
         {view === 'quality' && <>
           <ScientificCanvas kind="quality" title="字段完整度矩阵" description="从样品行追溯字段是否存在；点击矩阵定位记录。" data={data} selected={selected} onSelect={onSelect} />
@@ -80,6 +83,6 @@ export function ScientificExplorer({ owner = false, publicMode = false }: { owne
         <p className="science-provenance">统计与坐标来自当前{publicMode ? 'GitHub正式脱敏快照' : '后端版本'} · {data.version}{data.source_hash && <> · 源哈希 {data.source_hash.slice(0, 16)}</>}。各图仅使用该图所需字段有效的记录，样品数可能不同。</p>
       </>}
     </div>}
-    {record && <aside className="science-record-drawer" aria-label="样品证据详情"><header><h3>{record.sample_id}</h3><button className="science-action" aria-label="关闭样品详情" onClick={() => setSelected(null)}><X size={18} /></button></header><dl><div><dt>组成</dt><dd>{record.formula || '未提供'}</dd></div><div><dt>材料家族 / 形态</dt><dd>{record.family} / {record.material_form || '未提供'}</dd></div><div><dt>发射峰</dt><dd>{record.emission_nm === null ? '缺失' : `${record.emission_nm} nm`}</dd></div><div><dt>字段覆盖</dt><dd>{record.available_fields} / {record.total_fields}</dd></div><div><dt>证据状态</dt><dd>{statusNames[record.status] || record.status}</dd></div><div><dt>DOI</dt><dd>{record.doi ? <a href={`https://doi.org/${encodeURI(record.doi)}`} target="_blank" rel="noreferrer">{record.doi}</a> : '尚未确认'}</dd></div><div><dt>数据库版本</dt><dd>{data?.version}</dd></div></dl><p>样品记录是文献证据，不是模型预测。</p></aside>}
+    {record && <aside className="science-record-drawer" aria-label="样品证据详情"><header><h3>{record.sample_id}</h3><button className="science-action" aria-label="关闭样品详情" onClick={() => setSelected(null)}><X size={18} /></button></header><dl><div><dt>组成</dt><dd>{record.formula || '未提供'}</dd></div><div><dt>材料家族 / 形态</dt><dd>{record.family} / {record.material_form || '未提供'}</dd></div><ClassificationDetails record={record}/><div><dt>发射峰</dt><dd>{record.emission_nm === null ? '缺失' : `${record.emission_nm} nm`}</dd></div><div><dt>字段覆盖</dt><dd>{record.available_fields} / {record.total_fields}</dd></div><div><dt>证据状态</dt><dd>{statusNames[record.status] || record.status}</dd></div><div><dt>DOI</dt><dd>{record.doi ? <a href={`https://doi.org/${encodeURI(record.doi)}`} target="_blank" rel="noreferrer">{record.doi}</a> : '尚未确认'}</dd></div><div><dt>数据库版本</dt><dd>{data?.version}</dd></div></dl><p>样品记录是文献证据，不是模型预测。</p></aside>}
   </section>;
 }

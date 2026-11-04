@@ -1,3 +1,4 @@
+import { compareFamilies } from '../../lib/material-order.mjs';
 import type { ExplorerRecord } from './explorer-data';
 
 export type GalaxyNodeKind = 'database' | 'family' | 'doi' | 'sample';
@@ -77,7 +78,7 @@ function branchPosition(direction: Vec3Tuple, index: number, total: number, radi
 
 export function buildEvidenceGalaxy(input: ExplorerRecord[], version: string): EvidenceGalaxy {
   const records = [...input].sort((a, b) => a.sample_id.localeCompare(b.sample_id));
-  const families = [...new Set(records.map(familyOf))].sort((a, b) => a.localeCompare(b));
+  const families = [...new Set(records.map(familyOf))].sort(compareFamilies);
   const familyDirections = new Map<string, Vec3Tuple>();
   families.forEach((family, index) => familyDirections.set(family, spherePoint(index, families.length, `${version}:${family}`)));
 
@@ -99,7 +100,7 @@ export function buildEvidenceGalaxy(input: ExplorerRecord[], version: string): E
 
   const doiEntries = [...doiRecords.entries()].sort(([a], [b]) => a.localeCompare(b));
   for (const [doiKey, group] of doiEntries) {
-    const groupFamilies = [...new Set(group.map(familyOf))].sort((a, b) => a.localeCompare(b));
+    const groupFamilies = [...new Set(group.map(familyOf))].sort(compareFamilies);
     const familyDirection = unit(groupFamilies.reduce<Vec3Tuple>((sum, family) => add(sum, familyDirections.get(family)!), [0, 0, 0]), spherePoint(0, 1, doiKey));
     const doiDirection = branchPosition(familyDirection, hash32(doiKey) % 29, 29, 1, doiKey, 0.28);
     const unresolved = doiKey.startsWith('missing:');

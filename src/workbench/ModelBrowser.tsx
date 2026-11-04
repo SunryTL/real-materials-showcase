@@ -1,8 +1,10 @@
+import { compareFamilies } from '../../lib/material-order.mjs';
 import { useEffect, useId, useState } from 'react';
 import { ArrowRight, Download, RefreshCw } from 'lucide-react';
 import { conditionLabels, fetchModelData, modelAssets, type ModelData, type ModelPrediction, type ModelRecord } from './model-data';
 import { downloadBlob } from './explorer-data';
 import './model-browser.css';
+import { ClassificationDetails, MaterialFamilyOptions } from './material-taxonomy';
 type View = 'predictions' | 'performance' | 'principles';
 type Branch = 'u' | 'v' | 'c';
 const branchInfo = {
@@ -18,9 +20,9 @@ export function ModelBrowser() {
   const retry = () => { setError(''); setData(null); setRevision(n => n+1); };
   if (error) return <div className="model-browser model-state" role="alert"><h2>模型结果暂时不可用</h2><p>{error}。请重新加载。</p><button className="science-action" onClick={retry}><RefreshCw size={16}/>重新加载模型结果</button></div>;
   if (!data) return <div className="model-browser model-state" role="status"><p>正在读取模型与样品结果…</p></div>;
-  const families = [...new Set(data.records.map(r => r.family))].sort();
+  const families = [...new Set(data.records.map(r => r.family))].sort(compareFamilies);
   const familyRecords = data.records.filter(r => !family || r.family === family);
-  const formulas = [...new Set(familyRecords.map(r => r.formula))].sort();
+  const formulas = [...new Set(familyRecords.map(r => r.formula))];
   const records = familyRecords.filter(r => !formula || r.formula === formula);
   const record = records.find(r => r.sample_id === selected) || records[0];
   const points = data.predictions.filter(p => p.route === algorithm && p.seed === seed);
@@ -38,10 +40,10 @@ export function ModelBrowser() {
     <div id="model-panel" role="tabpanel" aria-labelledby={`model-tab-${view}`}>
     {view==='predictions' && record && prediction && <>
       <div className="model-workspace"><aside className="model-inputs"><h3>材料与制备条件</h3>
-        <label>材料家族<select aria-label="材料家族" value={family} onChange={e=>{setFamily(e.target.value);setFormula('');setSelected('');}}><option value="">全部家族</option>{families.map(f=><option key={f}>{f}</option>)}</select></label>
+        <label>材料家族<select aria-label="材料家族" value={family} onChange={e=>{setFamily(e.target.value);setFormula('');setSelected('');}}><option value="">全部家族</option><MaterialFamilyOptions families={families}/></select></label>
         <label>材料配方<select aria-label="材料配方" value={formula} onChange={e=>{setFormula(e.target.value);setSelected('');}}><option value="">全部配方</option>{formulas.map(f=><option key={f}>{f}</option>)}</select></label>
         <label>具体样品<select aria-label="具体样品" value={record.sample_id} onChange={e=>setSelected(e.target.value)}>{records.map(r=><option key={r.sample_id}>{r.sample_id}</option>)}</select></label>
-        <div className="model-input-evidence"><p className="model-composition">{record.formula}</p><dl>{conditionLabels.map(([key,name,unit])=><div key={key}><dt>{name}</dt><dd>{record.conditions[key]===null?'未记录':`${record.conditions[key]} ${unit}`}</dd></div>)}</dl><a className="model-source-link" href={`https://doi.org/${encodeURI(record.doi)}`} target="_blank" rel="noreferrer">{record.doi}<ArrowRight size={15}/></a><p className="model-hint">切换已有样品，比较不同配方与制备条件下的预测结果。</p></div>
+        <div className="model-input-evidence"><p className="model-composition">{record.formula}</p><dl>{conditionLabels.map(([key,name,unit])=><div key={key}><dt>{name}</dt><dd>{record.conditions[key]===null?'未记录':`${record.conditions[key]} ${unit}`}</dd></div>)}</dl><a className="model-source-link" href={`https://doi.org/${encodeURI(record.doi)}`} target="_blank" rel="noreferrer">{record.doi}<ArrowRight size={15}/></a><details className="model-classification"><summary>材料分类与来源</summary><dl><ClassificationDetails record={record}/></dl></details><p className="model-hint">切换已有样品，比较不同配方与制备条件下的预测结果。</p></div>
       </aside>
       <div className="model-output" aria-live="polite"><header><div><h3>发射波长预测</h3><p>{metric.name} · 重复 {data.seeds.indexOf(seed)+1} · 第 {prediction.fold+1} 折</p></div><button className="science-action" onClick={exportResult}><Download size={15}/>导出当前结果</button></header>
         <div className="model-result-line"><div className="model-primary-result"><span>折外预测 / nm</span><strong data-result="predicted">{prediction.predicted_nm.toFixed(2)}</strong></div><div><span>文献实测 / nm</span><strong>{prediction.actual_nm.toFixed(2)}</strong></div><div><span>绝对误差 / nm</span><strong>{Math.abs(prediction.actual_nm-prediction.predicted_nm).toFixed(2)}</strong></div></div>

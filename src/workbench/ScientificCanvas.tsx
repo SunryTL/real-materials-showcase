@@ -66,7 +66,7 @@ function drawFigure(ctx: CanvasRenderingContext2D, kind: ChartKind, data: Explor
     c.groups.forEach(g => { density(c.x_grid, g.density_x, x, scale([0, dx], 106, 22), 106, g.color); density(c.y_grid, g.density_y, scale([0, dy], W - 143, W - 35), y, W - 143, g.color, true); });
     c.points.forEach(p => dot(x(p.x), y(p.y), p.color, p.sample_id, `${p.sample_id} · ${p.family} · ${numberLabel(p.x)}, ${numberLabel(p.y)}`));
     ctx.font = '11px "Noto Sans SC", sans-serif';
-    c.groups.forEach((g,i) => { const gx=100+i*((W-240)/Math.max(c.groups.length,1)); ctx.fillStyle=g.color; ctx.fillRect(gx,132,10,3); text(g.family,gx+16,138,g.color); });
+    if (c.groups.length <= 8) c.groups.forEach((g,i) => { const gx=100+i*((W-240)/Math.max(c.groups.length,1)); ctx.fillStyle=g.color; ctx.fillRect(gx,132,10,3); text(g.family,gx+16,138,g.color); });
     text(`n = ${c.points.length}`,W-180,161,muted,'right');
     ctx.font = '13px "Noto Sans SC", sans-serif';
     text('一粒点对应一个真实样品；重合坐标不做抖动。', 90, 573);
@@ -151,9 +151,14 @@ export function ScientificCanvas({ kind, title, description, data, selected, onS
   function exportPng() {
     setExportError('');
     try {
-      const target = document.createElement('canvas'); target.width = 4200; target.height = Math.round(H / W * 4200) + 150;
+      const exportGroups = kind === 'relationship' && data.charts.relationship.groups.length > 8 ? data.charts.relationship.groups : [];
+      const legendHeight = exportGroups.length ? Math.ceil(exportGroups.length / 6) * 26 + 20 : 0;
+      const target = document.createElement('canvas'); target.width = 4200; target.height = Math.round((H + legendHeight) / W * 4200) + 150;
       const ctx = target.getContext('2d'); if (!ctx) throw new Error('当前浏览器无法导出图像');
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, target.width, target.height); ctx.save(); ctx.scale(4200 / W, 4200 / W); drawFigure(ctx, kind, data, selected); ctx.restore();
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, target.width, target.height); ctx.save(); ctx.scale(4200 / W, 4200 / W); drawFigure(ctx, kind, data, selected);
+      ctx.font = '14px "Noto Sans SC", sans-serif';
+      exportGroups.forEach((group, i) => { const x = 90 + (i % 6) * 245, y = H + 20 + Math.floor(i / 6) * 26; ctx.fillStyle = group.color; ctx.fillRect(x, y - 9, 14, 4); ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(group.family, x + 23, y); });
+      ctx.restore();
       ctx.fillStyle = ink; ctx.font = '24px sans-serif';
       ctx.fillText(`${title} | ${data.version} | ${data.scope.status} | ${data.scope.family || '全部家族'} | ${data.scope.material_form || '全部形态'}`, 100, target.height - 90);
       ctx.fillText(`Source SHA-256: ${data.source_hash || 'not-provided'} | Style: ${SCIENTIFIC_STYLE_VERSION}`, 100, target.height - 45);
