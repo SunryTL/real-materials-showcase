@@ -5,7 +5,9 @@ import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 test('lab release is aggregate only and does not change public sample membership',()=>{
  const x=JSON.parse(readFileSync('content/lab-audit.json','utf8'));
- assert.deepEqual(Object.keys(x).sort(),['auditDate','coverage','validation']);
+ assert.deepEqual(Object.keys(x).sort(),['auditDate','coverage','dual','labels','validation']);
+ assert.deepEqual(x.dual,[[34,73],[45,80],[47,100],[54,104],[52,98]]);
+ assert.deepEqual(x.labels,[[40,10,8.54,7.05],[38,11,16.62,16.58]]);
  assert.deepEqual(x.coverage,[40,45,2282]);
  assert.ok(x.validation.length===2&&x.validation.flat().every(Number.isFinite));
  const base='public/workbench/public-data/';
