@@ -31,3 +31,7 @@ test('existing REAL routes expose separate experimental counts and validation sc
  }
  }finally{await b?.close();await new Promise(resolve=>s.httpServer.close(resolve));}
 });
+test('six-state design counts stay distinct from measured device data',()=>{
+ const x=JSON.parse(readFileSync('content/cycle-check.json','utf8'));
+ assert.deepEqual(x,{date:'2026-12-21',n:180,room:52,dual:99,drift:61,crossed:[87,97],driftCrossed:[60,59]});
+});
