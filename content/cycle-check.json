@@ -1,15 +1,21 @@
 {
   "date": "2026-12-21",
   "n": 180,
-  "room": 52,
-  "dual": 99,
-  "drift": 61,
+  "room": 87,
+  "dual": 109,
+  "drift": 90,
   "crossed": [
-    87,
-    97
+    106,
+    110
   ],
   "driftCrossed": [
-    60,
-    59
-  ]
+    80,
+    83
+  ],
+  "scaleN": 432,
+  "scaleCheck": 420,
+  "archive": 2282,
+  "spectra": 6,
+  "batches": 1,
+  "success": 129
 }

@@ -6,7 +6,7 @@ import { preview } from 'vite';
 test('lab release is aggregate only and does not change public sample membership',()=>{
  const x=JSON.parse(readFileSync('content/lab-audit.json','utf8'));
  assert.deepEqual(Object.keys(x).sort(),['auditDate','coverage','dual','labels','validation']);
- assert.deepEqual(x.dual,[[34,73],[45,80],[47,100],[54,104],[52,98]]);
+ assert.deepEqual(x.dual,[[59,80],[76,102],[76,108],[87,109],[83,107]]);
  assert.deepEqual(x.labels,[[40,10,8.54,7.05],[38,11,16.62,16.58]]);
  assert.deepEqual(x.coverage,[40,45,2282]);
  assert.ok(x.validation.length===2&&x.validation.flat().every(Number.isFinite));
@@ -25,6 +25,7 @@ test('existing REAL routes expose separate experimental counts and validation sc
  const page=await b.newPage({viewport:{width,height:900}});await page.goto('http://127.0.0.1:'+s.httpServer.address().port+'/real-materials-showcase/#'+route);
  const card=page.locator('.lab-audit');await card.locator('summary').click({timeout:12000});
  assert.ok((await card.innerText()).includes(label));
+ if(route==='models') assert.ok((await card.innerText()).includes('辐射通量'));
  assert.ok(await card.evaluate(x=>x.scrollWidth<=x.clientWidth+1));
  await page.close();
  }
@@ -33,5 +34,5 @@ test('existing REAL routes expose separate experimental counts and validation sc
 });
 test('six-state design counts stay distinct from measured device data',()=>{
  const x=JSON.parse(readFileSync('content/cycle-check.json','utf8'));
- assert.deepEqual(x,{date:'2026-12-21',n:180,room:52,dual:99,drift:61,crossed:[87,97],driftCrossed:[60,59]});
+ assert.deepEqual(x,{date:'2026-12-21',n:180,room:87,dual:109,drift:90,crossed:[106,110],driftCrossed:[80,83],scaleN:432,scaleCheck:420,archive:2282,spectra:6,batches:1,success:129});
 });
