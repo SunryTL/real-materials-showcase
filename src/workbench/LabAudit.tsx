@@ -1,3 +1,4 @@
+import anchor from '../../content/anchor-check.json';
 import cycle from '../../content/cycle-check.json';
 import audit from '../../content/lab-audit.json';
 import './lab-audit.css';
@@ -11,6 +12,13 @@ export function LabAudit({model = false}: {model?: boolean}) {
       <table><caption>重心平均绝对误差（nm）</caption><thead><tr><th>留出条件</th><th>工艺与浓度</th><th>加入 PHJL 中间量</th><th>非线性浓度与工艺</th></tr></thead>
         <tbody>{audit.validation.map(([n,...values],i)=><tr key={i}><th>{i ? '温度' : '浓度'} · {n} 条</th>{values.map((v,j)=><td key={j}>{v.toFixed(2)}</td>)}</tr>)}</tbody></table>
       <p>加入中间量后优于线性工艺基线，尚未超过非线性浓度对照。两行来自同一批样品，不能相加。此处评价光谱重心，不能与文献集的发射峰误差直接比较。</p>
+      <table><caption>150 °C 出口谱回测 · {anchor.conditions} 个有日期的工况 · {anchor.date}</caption>
+        <thead><tr><th>实测温度 °C</th><th>谱形 TV %</th><th>对照 TV %</th><th>质心 nm</th><th>功率 mW</th></tr></thead>
+        <tbody>{anchor.metrics.map(([t,tv,mu,power,ctrl])=><tr key={t}><th>{t===25 ? '25' : '25 / '+t}</th>
+          {[tv,ctrl,mu,power].map((v,j)=><td key={j}>{v.toFixed(3)}</td>)}</tr>)}</tbody>
+      </table>
+      <p>训练时同步排除同浓度、同热处理编号和同测量日期的记录。所有行都使用 25 °C 出口谱，双温行再按温差比例外推第二次测量的光谱残差。各行复用同组陶瓷，未做跨炉验证。</p>
+      <p>表中 TV 为 480–780 nm 归一化谱形的平均总变差距离。对照用非线性浓度与工艺特征替换 PHJL 先验，效果接近。质心和功率列给出加入先验后的平均绝对误差。功率仅指该波段的出口读数。</p>
       <p><strong>功率校正</strong> 每条相对光谱按当次 350–1000 nm 辐射通量恢复功率尺度。{cycle.scaleN} 条记录中有 {cycle.scaleCheck} 条可用仪器报告刻度交叉核验。此前直接比较归一化谱的跨温结果已撤回。输出功率不能替代泵浦吸收率或光转换效率。</p>
       <table><caption>室温与高温同时达标的模拟组合数（共 180 组）</caption><thead><tr><th>模型输入</th><th>按室温配光</th><th>兼顾两温点</th></tr></thead>
         <tbody>{audit.dual.map(([cold,dual],i)=><tr key={i}><th>{['线性浓度与工艺','工艺与 PHJL 中间量','非线性浓度与工艺','非线性输入与组内谱形','上一行再加入 PHJL'][i]}</th><td>{cold}</td><td>{dual}</td></tr>)}</tbody></table>
