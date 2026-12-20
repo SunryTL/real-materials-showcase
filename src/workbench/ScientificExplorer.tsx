@@ -1,3 +1,4 @@
+import { LabAudit } from './LabAudit';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Download, RefreshCw, X } from 'lucide-react';
 import { ScientificCanvas } from './ScientificCanvas';
@@ -41,6 +42,7 @@ export function ScientificExplorer({ owner = false, publicMode = false }: { owne
       <button className="science-action" disabled={!data || loading} onClick={() => data && exportRecords(data)}><Download size={15} />导出当前样品 CSV</button>
     </div>
     <div className="science-scope" role="status">{loading ? '正在读取当前筛选范围…' : data ? <><strong>{statusNames[data.scope.status] || data.scope.status}</strong><span>{data.summary.samples} 个样品 · {data.summary.doi} 个 DOI · {data.summary.families} 个家族</span><span className="science-version">{data.source_data_version||data.version}{data.classification_version&&<> · 统一分类 v1</>}</span></> : '数据未载入'}</div>
+    {publicMode && <LabAudit/>}
     {data?.version.startsWith('pl92_20261026_v1') && <p className="science-note">模型核验子集：92条发射观测、30组配对光谱。完整文献库单独保留；此处结构覆盖包含按来源标注的结构证据，PCA为组成与半径描述符的投影。</p>}
     {data?.classification_version && <p className="science-taxonomy-note">按基质组成归类，端元独立列示；连续系列与相组成见样品详情。<a href={`${import.meta.env.BASE_URL}workbench/public-data/taxonomy/material-taxonomy-v1_audit.csv`} target="_blank" rel="noreferrer">查看分类审计清单</a></p>}
     {scope.status !== 'formal' && <p className="science-candidate-note">{scope.status === 'all' ? <>混合预览统计，不是正式统计。图中合并展示正式与候选记录，不能作为正式数据库结论。{data?.status_counts && <> 当前正式 {data.status_counts.formal} 条、候选 {data.status_counts.candidate} 条。</>}</> : '候选预览不是正式入库。只有负责人核验后才能发布新快照。'}</p>}

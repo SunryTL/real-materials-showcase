@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { readFileSync,existsSync } from 'node:fs';
+import test from 'node:test';
+import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+test('lab release is aggregate only and does not change public sample membership',()=>{
+ const x=JSON.parse(readFileSync('content/lab-audit.json','utf8'));
+ assert.deepEqual(Object.keys(x).sort(),['auditDate','coverage','validation']);
+ assert.deepEqual(x.coverage,[40,45,2282]);
+ assert.ok(x.validation.length===2&&x.validation.flat().every(Number.isFinite));
+ const base='public/workbench/public-data/';
+ const meta=JSON.parse(readFileSync(base+'latest.json','utf8'));
+ assert.equal(JSON.parse(readFileSync(base+meta.release,'utf8')).summary.samples,255);
+});
+const executablePath='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+test('existing REAL routes expose separate experimental counts and validation scope',{skip:!existsSync(executablePath)},async()=>{
+ const s=await preview({preview:{host:'127.0.0.1',port:0,open:false}});let b;
+ try{
+ b=await chromium.launch({executablePath,headless:true});
+ for(const width of [390,1440]){
+
+ for(const [route,label] of [['database','组内实验资料'],['models','组内光谱回测']]){
+ const page=await b.newPage({viewport:{width,height:900}});await page.goto('http://127.0.0.1:'+s.httpServer.address().port+'/real-materials-showcase/#'+route);
+ const card=page.locator('.lab-audit');await card.locator('summary').click({timeout:12000});
+ assert.ok((await card.innerText()).includes(label));
+ assert.ok(await card.evaluate(x=>x.scrollWidth<=x.clientWidth+1));
+ await page.close();
+ }
+ }
+ }finally{await b?.close();await new Promise(resolve=>s.httpServer.close(resolve));}
+});

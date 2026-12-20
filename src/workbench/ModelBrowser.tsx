@@ -1,3 +1,4 @@
+import { LabAudit } from './LabAudit';
 import { compareFamilies } from '../../lib/material-order.mjs';
 import { useEffect, useId, useState } from 'react';
 import { ArrowRight, Download, RefreshCw } from 'lucide-react';
@@ -70,7 +71,7 @@ export function ModelBrowser() {
       <figure className="model-architecture"><a href={`${modelAssets}research/paper-architecture.png`} target="_blank" rel="noreferrer"><img src={`${modelAssets}research/paper-architecture.png`} loading="lazy" alt="数据库建设、物理特征工程、联合学习及验证的总体架构"/></a><figcaption>数据库—特征—联合学习—材料评价总体架构。图内预测小图为前期示例，当前模型性能见“模型性能”；预训练漏斗为指定折的处理示例，虚线实验区域为后续验证环节。点击查看原图。</figcaption></figure>
       <details className="model-foundation"><summary>前期建模基础 · 关键物理量</summary><p>基于公开数据与方法框架完成数据清洗、特征工程和模型重建。相对介电常数、Ce³⁺最低5d₁能量和质心位移的图示 R² 分别为0.9733、0.8545和0.8879，对应前期物理量建模任务。</p><a href={`${modelAssets}research/physical-quantities.png`} target="_blank" rel="noreferrer"><img src={`${modelAssets}research/physical-quantities.png`} loading="lazy" alt="前期介电常数、5d₁能量、质心位移预测与相关性分析"/></a></details>
     </section>}
-    </div><details className="model-provenance"><summary>模型版本与数据来源</summary><p>{data.version} · {data.date}</p>{Object.entries(data.source_hashes).map(([name,hash])=><p key={name}>{name} · SHA-256 {hash}</p>)}<a href={`${modelAssets}public-data/research-20261029.json`} target="_blank" rel="noreferrer">查看公开结果文件</a></details>
+    </div><LabAudit model/><details className="model-provenance"><summary>模型版本与数据来源</summary><p>{data.version} · {data.date}</p>{Object.entries(data.source_hashes).map(([name,hash])=><p key={name}>{name} · SHA-256 {hash}</p>)}<a href={`${modelAssets}public-data/research-20261029.json`} target="_blank" rel="noreferrer">查看公开结果文件</a></details>
   </section>;
 }
 function EnergyContributions({prediction:p,onInspect}:{prediction:ModelPrediction;onInspect:(branch:Branch)=>void}) {

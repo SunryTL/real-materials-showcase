@@ -1,0 +1,10 @@
+.lab-audit{margin:14px 0;padding:0 16px;border:1px solid #cddfe2;background:#f5faf9;color:#193c50;border-radius:6px;min-width:0;line-height:1.55}
+.lab-audit summary{cursor:pointer;padding:12px 0;color:#155d62;font-weight:600;font-size:15px}
+.lab-audit summary span{float:right;color:#506976;font-size:13px;font-weight:400}
+.lab-audit dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 12px}
+.lab-audit dt,.lab-audit p{font-size:14px}
+.lab-audit dd{margin:3px 0;font-size:24px;font-weight:600}
+.lab-audit table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.lab-audit caption{font-weight:600;text-align:left;padding:6px 0}
+.lab-audit td,.lab-audit th{padding:8px 4px;border-bottom:1px solid #cddfe2;text-align:left;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:620px){.lab-audit{padding:0 10px}.lab-audit summary span{display:block;float:none;margin-left:15px}.lab-audit dl{grid-template-columns:1fr}.lab-audit dl div{display:flex;justify-content:space-between;align-items:center}.lab-audit dd{font-size:18px}.lab-audit table{font-size:12px}}
