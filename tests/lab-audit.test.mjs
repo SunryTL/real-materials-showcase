@@ -25,7 +25,8 @@ test('existing REAL routes expose separate experimental counts and validation sc
  const page=await b.newPage({viewport:{width,height:900}});await page.goto('http://127.0.0.1:'+s.httpServer.address().port+'/real-materials-showcase/#'+route);
  const card=page.locator('.lab-audit');await card.locator('summary').click({timeout:12000});
  assert.ok((await card.innerText()).includes(label));
- if(route==='models') {const text=await card.innerText();assert.ok(text.includes('辐射通量') && text.includes('35 个有日期的工况') && text.includes('0.561'));}
+ if(route==='database') assert.ok((await card.innerText()).includes('134 条光谱'));
+ if(route==='models') {const text=await card.innerText();assert.ok(text.includes('辐射通量') && text.includes('35 个有日期的工况') && text.includes('0.561') && text.includes('低功率光谱能否') && text.includes('0.746'));}
  assert.ok(await card.evaluate(x=>x.scrollWidth<=x.clientWidth+1));
  await page.close();
  }
@@ -43,4 +44,9 @@ test('hot-spectrum calibration reports grouped comparisons without sample identi
  assert.deepEqual(x.metrics.map(r=>r[0]),[25,50,75,100,125]);
  assert.ok(x.metrics.every(row=>row.length===5 && row.every(Number.isFinite)));
  assert.deepEqual(x.metrics[3],[100,0.561,0.272,0.430,0.560]);
+});
+test('LD calibration exposes only grouped, matched and simulated summaries',()=>{
+ const o=JSON.parse(readFileSync('content/ld-calibration.json','utf8'));
+ assert.deepEqual(o,{auditDate:'2026-12-21',n:9,matched:134,low:.938,high:4.622,
+  results:[[2.701,2.446,2],[.746,.642,9],[1.012,.603,9],[.746,.603,9]],stress:[9,7,3,0]});
 });

@@ -1,3 +1,4 @@
+import ld from '../../content/ld-calibration.json';
 import anchor from '../../content/anchor-check.json';
 import cycle from '../../content/cycle-check.json';
 import audit from '../../content/lab-audit.json';
@@ -19,6 +20,12 @@ export function LabAudit({model = false}: {model?: boolean}) {
       </table>
       <p>训练时同步排除同浓度、同热处理编号和同测量日期的记录。所有行都使用 25 °C 出口谱，双温行再按温差比例外推第二次测量的光谱残差。各行复用同组陶瓷，未做跨炉验证。</p>
       <p>表中 TV 为 480–780 nm 归一化谱形的平均总变差距离。对照用非线性浓度与工艺特征替换 PHJL 先验，效果接近。质心和功率列给出加入先验后的平均绝对误差。功率仅指该波段的出口读数。</p>
+      <table><caption>低功率光谱能否预测工作档表现 · {ld.auditDate}</caption>
+        <thead><tr><th>方法</th><th>转换效率误差（百分点）</th><th>谱形 TV %</th><th>模拟通过数</th></tr></thead>
+        <tbody>{ld.results.map(([err,tv,pass],i)=><tr key={i}><th>{['直接沿用低功率谱','平均光谱变化','分波段校准','谱形与效率分别校准'][i]}</th><td>{err.toFixed(3)}</td><td>{tv.toFixed(3)}</td><td>{pass} / {ld.n}</td></tr>)}</tbody>
+      </table>
+      <p>同一组 {ld.n} 个 LuAG 样号按名义退火温度整组留出，未退火样单列。用 {ld.low} W 实测谱预报 {ld.high} W。转换效率为 475–750 nm 出光功率与名义入射功率之比，表中报告平均绝对误差。谱形 TV 也在该波段计算。</p>
+      <p>每个样号按预测谱各选一套三路配光，给白点、Ra 和 R9 留出余量，再换入工作档实测谱复算。要求 Ra ≥ 90、R9 ≥ 50、距 5000 K 黑体点的 uv 距离 ≤ 0.003，三路增益各允许 ±1%。末行方案把扰动放宽到 ±2%、±3%、±5% 后，通过数依次为 {ld.stress.slice(1).join('、')}。这些是同系列回测，尚无跨炉或整灯实测验证。</p>
       <p><strong>功率校正</strong> 每条相对光谱按当次 350–1000 nm 辐射通量恢复功率尺度。{cycle.scaleN} 条记录中有 {cycle.scaleCheck} 条可用仪器报告刻度交叉核验。此前直接比较归一化谱的跨温结果已撤回。输出功率不能替代泵浦吸收率或光转换效率。</p>
       <table><caption>室温与高温同时达标的模拟组合数（共 180 组）</caption><thead><tr><th>模型输入</th><th>按室温配光</th><th>兼顾两温点</th></tr></thead>
         <tbody>{audit.dual.map(([cold,dual],i)=><tr key={i}><th>{['线性浓度与工艺','工艺与 PHJL 中间量','非线性浓度与工艺','非线性输入与组内谱形','上一行再加入 PHJL'][i]}</th><td>{cold}</td><td>{dual}</td></tr>)}</tbody></table>
@@ -30,6 +37,7 @@ export function LabAudit({model = false}: {model?: boolean}) {
         <tbody>{audit.labels.map(([n,k,m,a],i)=><tr key={i}><th>{i ? '报告量子产率（百分点）' : '半高宽（nm）'}</th><td>{n} / {k}</td><td>{m.toFixed(2)}</td><td>{a.toFixed(2)}</td></tr>)}</tbody></table>
       <p>两项均使用组成与工艺的岭回归，报告平均绝对误差。量子产率的测量定义不统一，暂不用于判定光转换效率。</p>
     </> : <>
+      <p><strong>激光功率配对</strong> 已有器件档案中，{ld.n} 个 LuAG 样号共有 {ld.matched} 条光谱可逐档核对功率表和仪器光通量。多档扫描共用样品，未增加独立样品计数。</p>
       <dl>{[[pairs,'同编号激发与发射谱对'],[series,'十二温点发射序列'],[devices,'已配对的器件光谱']].map(([n,label])=><div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}</dl>
       <p>这些记录用于核对测试条件、研究温度响应和验证光谱设计。同一器件可有多个测试条件，数量不代表独立样品数。此处仅展示汇总，不随文献筛选变化，未并入正式样品和 DOI 统计。</p>
     </>}
