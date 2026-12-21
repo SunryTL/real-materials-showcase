@@ -26,7 +26,8 @@ test('existing REAL routes expose separate experimental counts and validation sc
  const card=page.locator('.lab-audit');await card.locator('summary').click({timeout:12000});
  assert.ok((await card.innerText()).includes(label));
  if(route==='database') assert.ok((await card.innerText()).includes('134 条光谱'));
- if(route==='models') {const text=await card.innerText();assert.ok(text.includes('辐射通量') && text.includes('35 个有日期的工况') && text.includes('0.561') && text.includes('低功率光谱能否') && text.includes('0.746'));}
+ if(route==='models') {const text=await card.innerText();assert.ok(text.includes('辐射通量') && text.includes('35 个有日期的工况') && text.includes('0.561') && text.includes('低功率光谱能否') && text.includes('0.746') && text.includes('退火的出光差') && text.includes('7.95'));}
+ if(route==='database') assert.ok((await card.innerText()).includes('432 条组内积分球光谱'));
  assert.ok(await card.evaluate(x=>x.scrollWidth<=x.clientWidth+1));
  await page.close();
  }
@@ -49,4 +50,8 @@ test('LD calibration exposes only grouped, matched and simulated summaries',()=>
  const o=JSON.parse(readFileSync('content/ld-calibration.json','utf8'));
  assert.deepEqual(o,{auditDate:'2026-12-21',n:9,matched:134,low:.938,high:4.622,
   results:[[2.701,2.446,2],[.746,.642,9],[1.012,.603,9],[.746,.603,9]],stress:[9,7,3,0]});
+});
+test('atmosphere release is an aggregate of dated pairs, distinct from efficiency',()=>{
+ const x=JSON.parse(readFileSync('content/atmosphere-check.json','utf8'));
+ assert.deepEqual(x,{date:'2026-12-21',spectra:432,pairs:15,sameDate:5,results:[[10.43,12],[8.56,12],[7.95,13]]});
 });

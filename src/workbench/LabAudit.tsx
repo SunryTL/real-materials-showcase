@@ -1,3 +1,4 @@
+import pair from '../../content/atmosphere-check.json';
 import ld from '../../content/ld-calibration.json';
 import anchor from '../../content/anchor-check.json';
 import cycle from '../../content/cycle-check.json';
@@ -20,6 +21,11 @@ export function LabAudit({model = false}: {model?: boolean}) {
       </table>
       <p>训练时同步排除同浓度、同热处理编号和同测量日期的记录。所有行都使用 25 °C 出口谱，双温行再按温差比例外推第二次测量的光谱残差。各行复用同组陶瓷，未做跨炉验证。</p>
       <p>表中 TV 为 480–780 nm 归一化谱形的平均总变差距离。对照用非线性浓度与工艺特征替换 PHJL 先验，效果接近。质心和功率列给出加入先验后的平均绝对误差。功率仅指该波段的出口读数。</p>
+      <table><caption>150 °C 下空气与还原退火的出光差 · {pair.pairs} 对</caption>
+        <thead><tr><th>同浓度、同退火温度</th><th>平均绝对误差 mW</th><th>方向正确</th></tr></thead>
+        <tbody>{pair.results.map(([error,correct],i)=><tr key={i}><th>{['浓度与温度交互','另加 PHJL 峰位先验','另加浓度二次项'][i]}</th><td>{error.toFixed(2)}</td><td>{correct} / {pair.pairs}</td></tr>)}</tbody>
+      </table>
+      <p>比较 480–780 nm 出口辐射功率差。每折排除目标浓度及其测量日期。只有 {pair.sameDate} 对在同一天测量。未测入射光功率，差值不能解释为转换效率。PHJL 先验尚未优于非线性对照。</p>
       <table><caption>低功率光谱能否预测工作档表现 · {ld.auditDate}</caption>
         <thead><tr><th>方法</th><th>转换效率误差（百分点）</th><th>谱形 TV %</th><th>模拟通过数</th></tr></thead>
         <tbody>{ld.results.map(([err,tv,pass],i)=><tr key={i}><th>{['直接沿用低功率谱','平均光谱变化','分波段校准','谱形与效率分别校准'][i]}</th><td>{err.toFixed(3)}</td><td>{tv.toFixed(3)}</td><td>{pass} / {ld.n}</td></tr>)}</tbody>
@@ -37,6 +43,7 @@ export function LabAudit({model = false}: {model?: boolean}) {
         <tbody>{audit.labels.map(([n,k,m,a],i)=><tr key={i}><th>{i ? '报告量子产率（百分点）' : '半高宽（nm）'}</th><td>{n} / {k}</td><td>{m.toFixed(2)}</td><td>{a.toFixed(2)}</td></tr>)}</tbody></table>
       <p>两项均使用组成与工艺的岭回归，报告平均绝对误差。量子产率的测量定义不统一，暂不用于判定光转换效率。</p>
     </> : <>
+      <p><strong>温点核对</strong> 已按温度列名修正旧库相对谱的错位，逐条复核 {pair.spectra} 条组内积分球光谱。跨温功率采用独立读取并按总辐射通量恢复的绝对谱。</p>
       <p><strong>激光功率配对</strong> 已有器件档案中，{ld.n} 个 LuAG 样号共有 {ld.matched} 条光谱可逐档核对功率表和仪器光通量。多档扫描共用样品，未增加独立样品计数。</p>
       <dl>{[[pairs,'同编号激发与发射谱对'],[series,'十二温点发射序列'],[devices,'已配对的器件光谱']].map(([n,label])=><div key={label}><dt>{label}</dt><dd>{n}</dd></div>)}</dl>
       <p>这些记录用于核对测试条件、研究温度响应和验证光谱设计。同一器件可有多个测试条件，数量不代表独立样品数。此处仅展示汇总，不随文献筛选变化，未并入正式样品和 DOI 统计。</p>
