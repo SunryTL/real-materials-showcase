@@ -1,3 +1,4 @@
+import lighting from '../../content/lighting-check.json';
 import pair from '../../content/atmosphere-check.json';
 import ld from '../../content/ld-calibration.json';
 import anchor from '../../content/anchor-check.json';
@@ -33,6 +34,12 @@ export function LabAudit({model = false}: {model?: boolean}) {
       <p>同一组 {ld.n} 个 LuAG 样号按名义退火温度整组留出，未退火样单列。用 {ld.low} W 实测谱预报 {ld.high} W。转换效率为 475–750 nm 出光功率与名义入射功率之比，表中报告平均绝对误差。谱形 TV 也在该波段计算。</p>
       <p>每个样号按预测谱各选一套三路配光，给白点、Ra 和 R9 留出余量，再换入工作档实测谱复算。要求 Ra ≥ 90、R9 ≥ 50、距 5000 K 黑体点的 uv 距离 ≤ 0.003，三路增益各允许 ±1%。末行方案把扰动放宽到 ±2%、±3%、±5% 后，通过数依次为 {ld.stress.slice(1).join('、')}。这些是同系列回测，尚无跨炉或整灯实测验证。</p>
       <p><strong>功率校正</strong> 每条相对光谱按当次 350–1000 nm 辐射通量恢复功率尺度。{cycle.scaleN} 条记录中有 {cycle.scaleCheck} 条可用仪器报告刻度交叉核验。此前直接比较归一化谱的跨温结果已撤回。输出功率不能替代泵浦吸收率或光转换效率。</p>
+      <table><caption>光路损耗会改变选样吗 · {lighting.lumens} lm 三通道配光模拟</caption>
+        <thead><tr><th>光路透过率</th><th>给出方案</th><th>细网格达标</th><th>粗网格达标</th><th>泵浦档位 W</th></tr></thead>
+        <tbody>{lighting.results.map(([pct,issued,ok,coarse,lo,hi])=><tr key={pct}><th>{pct}%</th><td>{issued}</td><td>{ok}</td><td>{coarse}</td><td>{lo===null?'无方案':lo===hi?lo:lo+'–'+hi}</td></tr>)}</tbody>
+      </table>
+      <p>同一组 {lighting.samples} 片陶瓷用 {lighting.panels} 种标定组合反复选样。固定两条存档补光谱，以它们的记录功率为上限，优先选满足白点、Ra ≥ 90、R9 ≥ 50 和亮度要求的低泵浦档。光路损耗假设不随波长变化。表内均为光谱计算，未做整灯实测。</p>
+      <p>计算采用 5000 K 黑体白点，色度网格间距分别为 0.00025 和 0.0005。选样时假定通道增益变化 ±1%，并给陶瓷路额外留出 ±2% 的功率误差。95% 透过率下，平均谱差校正在细网格也通过全部组合。未给出方案仅表示当前搜索条件下未找到可行解。</p>
       <table><caption>室温与高温同时达标的模拟组合数（共 180 组）</caption><thead><tr><th>模型输入</th><th>按室温配光</th><th>兼顾两温点</th></tr></thead>
         <tbody>{audit.dual.map(([cold,dual],i)=><tr key={i}><th>{['线性浓度与工艺','工艺与 PHJL 中间量','非线性浓度与工艺','非线性输入与组内谱形','上一行再加入 PHJL'][i]}</th><td>{cold}</td><td>{dual}</td></tr>)}</tbody></table>
       <p>按浓度留出。36 份陶瓷记录与同一系列的 5 条暖光参考谱组合，每种组合固定一套出光比例。仅改变陶瓷通道，检验 25 和 150 °C 时 Ra ≥ 90、R9 ≥ 50、与 5000 K 黑体的 uv 距离 ≤ 0.003。组合之间共享数据，结果仅用于筛选，尚未验证器件效率。</p>
